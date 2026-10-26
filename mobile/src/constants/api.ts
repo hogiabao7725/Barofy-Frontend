@@ -1,0 +1,9 @@
+// Backend base API URL:
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:8080/api";
+
+// API Endpoints
+export const API_ENDPOINTS = {
+  AUTH: {
+    REFRESH: "/auth/refresh",
+  },
+} as const;

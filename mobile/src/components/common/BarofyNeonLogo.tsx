@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback } from "react";
-import { View, Pressable } from "react-native";
+import { View } from "react-native";
 import Svg, { Path, Circle, Defs, LinearGradient, Stop, G } from "react-native-svg";
 import Animated, {
   useSharedValue,
@@ -8,9 +8,7 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
-  runOnJS,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -20,26 +18,18 @@ const CONNECTOR_LENGTH = 50;
 const SIGNATURE_LENGTH = 850;
 
 interface BarofyNeonLogoProps {
-  autoPlay?: boolean;
-  showTagline?: boolean;
-  onAnimationEnd?: () => void;
-  scale?: number;
+  loop?: boolean;
+  loopInterval?: number;
 }
 
 export const BarofyNeonLogo: React.FC<BarofyNeonLogoProps> = ({
-  autoPlay = true,
-  showTagline = true,
-  onAnimationEnd,
-  scale = 1,
+  loop = false,
+  loopInterval = 7000,
 }) => {
   const cartProgress = useSharedValue(CART_LENGTH);
   const connectorProgress = useSharedValue(CONNECTOR_LENGTH);
   const signatureProgress = useSharedValue(SIGNATURE_LENGTH);
   const taglineOpacity = useSharedValue(0);
-
-  const triggerCallback = useCallback(() => {
-    onAnimationEnd?.();
-  }, [onAnimationEnd]);
 
   const playAnimation = useCallback(() => {
     // Reset
@@ -66,43 +56,34 @@ export const BarofyNeonLogo: React.FC<BarofyNeonLogoProps> = ({
     // 3. Draw Barofy Signature (Starts at 550ms, duration 1600ms)
     signatureProgress.value = withDelay(
       550,
-      withTiming(
-        0,
-        {
-          duration: 1600,
-          easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-        },
-        (finished) => {
-          if (finished) {
-            runOnJS(triggerCallback)();
-          }
-        },
-      ),
+      withTiming(0, {
+        duration: 1600,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+      }),
     );
 
-    // 4. Reveal Tagline (Fade in at 2000ms)
-    if (showTagline) {
-      taglineOpacity.value = withDelay(
-        1900,
-        withTiming(1, {
-          duration: 600,
-          easing: Easing.inOut(Easing.quad),
-        }),
-      );
-    }
+    // 4. Reveal Tagline (Fade in at 1900ms)
+    taglineOpacity.value = withDelay(
+      1900,
+      withTiming(1, {
+        duration: 600,
+        easing: Easing.inOut(Easing.quad),
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showTagline, triggerCallback]);
+  }, []);
 
   useEffect(() => {
-    if (autoPlay) {
-      playAnimation();
-    }
-  }, [autoPlay, playAnimation]);
-
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     playAnimation();
-  };
+
+    if (loop) {
+      const interval = setInterval(() => {
+        playAnimation();
+      }, loopInterval);
+
+      return () => clearInterval(interval);
+    }
+  }, [loop, loopInterval, playAnimation]);
 
   const cartAnimatedProps = useAnimatedProps(() => ({
     strokeDashoffset: cartProgress.value,
@@ -120,18 +101,11 @@ export const BarofyNeonLogo: React.FC<BarofyNeonLogoProps> = ({
     opacity: taglineOpacity.value,
   }));
 
-  const baseWidth = 360;
-  const baseHeight = 110;
-  const width = baseWidth * scale;
-  const height = baseHeight * scale;
+  const width = 342;
+  const height = 104;
 
   return (
-    <Pressable
-      onPress={handlePress}
-      accessibilityRole="button"
-      accessibilityLabel="Barofy Logo. Tap to replay neon animation."
-      className="my-2 items-center justify-center"
-    >
+    <View className="my-2 items-center justify-center">
       <View style={{ width, height }} className="relative items-center justify-center">
         <Svg width={width} height={height} viewBox="0 0 380 115" fill="none">
           <Defs>
@@ -223,13 +197,11 @@ export const BarofyNeonLogo: React.FC<BarofyNeonLogoProps> = ({
       </View>
 
       {/* Slogan fading in */}
-      {showTagline && (
-        <Animated.View style={taglineAnimatedStyle} className="mt-1">
-          <Animated.Text className="text-center font-mono text-[11px] uppercase tracking-[4px] text-neutral-400">
-            Elevate Your Style
-          </Animated.Text>
-        </Animated.View>
-      )}
-    </Pressable>
+      <Animated.View style={taglineAnimatedStyle} className="mt-1">
+        <Animated.Text className="text-center font-mono text-[11px] uppercase tracking-[4px] text-neutral-400">
+          Elevate Your Style
+        </Animated.Text>
+      </Animated.View>
+    </View>
   );
 };
